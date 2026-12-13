@@ -20,6 +20,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/pvr.xtreamcodes"
           unzip -q pvr_xtreamcodes-root-upload.zip -d "$GITHUB_WORKSPACE/pvr.xtreamcodes"
+          cp "$GITHUB_WORKSPACE/CMakeLists.txt" "$GITHUB_WORKSPACE/pvr.xtreamcodes/CMakeLists.txt"
           test -f "$GITHUB_WORKSPACE/pvr.xtreamcodes/CMakeLists.txt"
           test -f "$GITHUB_WORKSPACE/pvr.xtreamcodes/src/Addon.cpp"
 
