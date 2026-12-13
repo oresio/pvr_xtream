@@ -58,7 +58,7 @@ jobs:
             -DPACKAGE_ZIP=1
 
       - name: Build and package
-        run: cmake --build "$GITHUB_WORKSPACE/pvr.xtreamcodes/build" --parallel 2
+        run: cmake --build "$GITHUB_WORKSPACE/pvr.xtreamcodes/build" --target package-pvr.xtreamcodes --parallel 2
 
       - name: Collect package
         shell: bash
