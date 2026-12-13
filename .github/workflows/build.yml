@@ -1,0 +1,72 @@
+name: Build Kodi PVR add-on
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: Linux x86_64 (Kodi master)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout uploaded source archive
+        uses: actions/checkout@v4
+
+      - name: Extract project source
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/pvr.xtreamcodes"
+          unzip -q pvr_xtreamcodes-root-upload.zip -d "$GITHUB_WORKSPACE/pvr.xtreamcodes"
+          test -f "$GITHUB_WORKSPACE/pvr.xtreamcodes/CMakeLists.txt"
+          test -f "$GITHUB_WORKSPACE/pvr.xtreamcodes/src/Addon.cpp"
+
+      - name: Install add-on dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential libcurl4-openssl-dev nlohmann-json3-dev
+
+      - name: Checkout Kodi build system
+        uses: actions/checkout@v4
+        with:
+          repository: xbmc/xbmc
+          ref: master
+          path: xbmc
+
+      - name: Register add-on in Kodi build system
+        shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/xbmc/cmake/addons/addons/pvr.xtreamcodes"
+          printf 'pvr.xtreamcodes %s\n' "$GITHUB_WORKSPACE/pvr.xtreamcodes" > \
+            "$GITHUB_WORKSPACE/xbmc/cmake/addons/addons/pvr.xtreamcodes/pvr.xtreamcodes.txt"
+
+      - name: Configure
+        run: |
+          cmake \
+            -S "$GITHUB_WORKSPACE/xbmc/cmake/addons" \
+            -B "$GITHUB_WORKSPACE/pvr.xtreamcodes/build" \
+            -DADDONS_TO_BUILD=pvr.xtreamcodes \
+            -DADDON_SRC_PREFIX="$GITHUB_WORKSPACE" \
+            -DADDONS_DEFINITION_DIR="$GITHUB_WORKSPACE/xbmc/cmake/addons/addons" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/xbmc/addons" \
+            -DPACKAGE_ZIP=1
+
+      - name: Build and package
+        run: cmake --build "$GITHUB_WORKSPACE/pvr.xtreamcodes/build" --parallel 2
+
+      - name: Collect package
+        shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          find "$GITHUB_WORKSPACE/pvr.xtreamcodes/build" -type f -name '*.zip' -exec cp {} "$GITHUB_WORKSPACE/dist/" \;
+          test -n "$(find "$GITHUB_WORKSPACE/dist" -maxdepth 1 -type f -name '*.zip' -print -quit)"
+
+      - name: Upload installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvr.xtreamcodes-linux-x86_64-kodi-master
+          path: dist/*.zip
+          if-no-files-found: error
