@@ -1,7 +1,41 @@
-# pvr.xtreamcodes
+# Xtream Codes PVR Client for Kodi
 
-Native Kodi PVR client for Xtream Codes live TV services.
+Cliente PVR nativo para Kodi, baseado na arquitetura do IPTV Simple Client (branch Q), com autenticação Xtream Codes integrada.
 
-The source project is currently stored in `pvr_xtreamcodes-root-upload.zip`. GitHub Actions extracts it and builds an installable Linux x86_64 Kodi add-on ZIP against Kodi master.
+## Âmbito
 
-Build status and downloadable package are available under the repository Actions tab.
+- Autenticação por URL do servidor, utilizador e palavra-passe.
+- Importação de canais de TV e categorias através da API Xtream Codes.
+- Logos e identificadores EPG dos canais.
+- EPG XMLTV obtido a partir do endpoint `xmltv.php` do mesmo servidor.
+- Reprodução entregue ao leitor nativo do Kodi.
+- Suporte ao formato de stream TS ou HLS.
+- Suporte a servidores de reserva.
+- Gestão PVR, cache, grupos, atualização e ciclo de ligação herdados da arquitetura IPTV Simple.
+
+Não inclui catálogo VOD de filmes ou séries.
+
+## Configuração
+
+No Kodi:
+
+1. Abrir **Definições → Add-ons → Os meus add-ons → Clientes PVR**.
+2. Selecionar **Xtream Codes PVR Client → Configurar**.
+3. Introduzir o URL base do servidor, username e password.
+4. Definir servidores de reserva, se existirem.
+5. Escolher TS ou HLS conforme o fornecedor.
+6. Ativar o cliente em **Definições → PVR e TV em direto**.
+
+Não é necessário criar, descarregar ou indicar uma lista M3U ou um ficheiro XMLTV. O cliente consulta a API Xtream Codes e usa internamente o parser de canais já existente na arquitetura IPTV Simple. A representação M3U é gerada em memória; não é um ficheiro externo nem uma configuração pedida ao utilizador.
+
+## Compilação
+
+O workflow GitHub Actions prepara o código upstream fixado no commit `50f9fbcc7facbee49dcd6d5c0f487ca6e8ffb1a4`, aplica a identidade `pvr.xtreamcodes` e constrói o addon contra a API PVR do Kodi Piers.
+
+A compilação Linux x86_64 é apenas para Kodi Linux x86_64. Não instalar esse pacote em Android/Fire TV. Builds Android ARM/ARM64 e outras plataformas exigem toolchains e pacotes próprios.
+
+## Licença e origem
+
+O código base mantém os avisos de copyright e a licença GPL-2.0-or-later do projeto IPTV Simple Client. A implementação Xtream Codes é derivada da branch Q do repositório oficial:
+
+https://github.com/kodi-pvr/pvr.iptvsimple/tree/Q
