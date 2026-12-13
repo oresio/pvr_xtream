@@ -2,7 +2,8 @@
 set -euo pipefail
 
 ROOT="$GITHUB_WORKSPACE/pvr.xtreamcodes"
-git clone --depth 1 --branch Q https://github.com/kodi-pvr/pvr.iptvsimple.git "$ROOT"
+git clone https://github.com/kodi-pvr/pvr.iptvsimple.git "$ROOT"
+git -C "$ROOT" checkout 50f9fbcc7facbee49dcd6d5c0f487ca6e8ffb1a4
 
 # Keep the upstream PVR implementation, including its Xtream API backend,
 # channel/group/EPG caches, connection manager and Kodi PVR lifecycle.
