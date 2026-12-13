@@ -1,0 +1,87 @@
+name: Build Xtream Codes PVR for Fire TV
+
+on:
+  push:
+    branches: [port/iptvsimple-xtream-only]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-arm64:
+    name: Android ARM64 (Fire OS 8 / Kodi Piers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Prepare dedicated Xtream Codes PVR source
+        run: bash scripts/prepare-iptv-simple-xtream.sh
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake autopoint bison build-essential cmake curl default-jdk flex gawk gcc g++ gperf lib32stdc++6 lib32z1 lib32z1-dev libcurl4-openssl-dev libtool make nasm ninja-build pkg-config unzip zip zlib1g-dev
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android toolchain
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Checkout Kodi Piers build system
+        uses: actions/checkout@v4
+        with:
+          repository: xbmc/xbmc
+          ref: Piers
+          path: xbmc
+
+      - name: Build Kodi Android dependencies for ARM64
+        working-directory: xbmc/tools/depends
+        run: |
+          ./bootstrap
+          ./configure \
+            --with-tarballs="$HOME/android-tools/xbmc-tarballs" \
+            --host=aarch64-linux-android \
+            --with-sdk-path="$ANDROID_SDK_ROOT" \
+            --with-ndk-path="$ANDROID_NDK_HOME" \
+            --with-ndk-api=24 \
+            --prefix="$HOME/android-tools/xbmc-depends"
+          make -j2
+
+      - name: Register local Xtream Codes add-on
+        shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/addon-definitions/pvr.xtreamcodes"
+          printf 'pvr.xtreamcodes file://%s/pvr.xtreamcodes\n' "$GITHUB_WORKSPACE" > \
+            "$GITHUB_WORKSPACE/addon-definitions/pvr.xtreamcodes/pvr.xtreamcodes.txt"
+
+      - name: Cross-compile and package PVR add-on
+        run: |
+          make -j2 -C xbmc/tools/depends/target/binary-addons \
+            ADDONS=pvr.xtreamcodes \
+            ADDONS_DEFINITION_DIR="$GITHUB_WORKSPACE/addon-definitions" \
+            PREFIX="$HOME/android-tools/xbmc-depends" \
+            PACKAGE=1
+
+      - name: Collect and verify Android package
+        shell: bash
+        run: |
+          mkdir -p dist
+          find xbmc/tools/depends/target/binary-addons xbmc/cmake/addons \
+            -type f -name '*pvr.xtreamcodes*.zip' -exec cp {} dist/ \;
+          test -n "$(find dist -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          unzip -l "$(find dist -maxdepth 1 -type f -name '*.zip' -print -quit)" | grep -E 'pvr.xtreamcodes/(addon.xml|pvr.xtreamcodes.so)'
+          file "$(find dist -type f -name '*.zip' -print -quit)"
+
+      - name: Upload Fire TV installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: pvr.xtreamcodes-android-arm64-kodi-piers-firetv
+          path: dist/*.zip
+          if-no-files-found: error
