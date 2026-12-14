@@ -4,10 +4,23 @@ set -euo pipefail
 ROOT="$GITHUB_WORKSPACE/pvr.xtreamcodes"
 git clone --branch Omega --single-branch https://github.com/kodi-pvr/pvr.iptvsimple.git "$ROOT"
 
-# Port the upstream Xtream Codes implementation onto the Kodi 21/Omega
-# source tree. This is the original feature commit, not the later Piers/Q tree.
+# Port the upstream Xtream Codes implementation onto Kodi 21/Omega.
+# Preserve Omega's add-on version and changelog while applying the Xtream code.
+OMEGA_VERSION="$(sed -n 's/.*version="\\([^"]*\\)".*/\\1/p' "$ROOT/pvr.iptvsimple/addon.xml.in" | head -n1)"
+cp "$ROOT/pvr.iptvsimple/changelog.txt" "$RUNNER_TEMP/omega-changelog.txt"
+git -C "$ROOT" config user.name "Kodi PVR Build"
+git -C "$ROOT" config user.email "build@users.noreply.github.com"
 git -C "$ROOT" fetch --no-tags origin 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7
-git -C "$ROOT" cherry-pick 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7
+git -C "$ROOT" cherry-pick -X theirs 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7
+cp "$RUNNER_TEMP/omega-changelog.txt" "$ROOT/pvr.iptvsimple/changelog.txt"
+python3 - "$ROOT/pvr.iptvsimple/addon.xml.in" "$OMEGA_VERSION" <<'PYVER'
+from pathlib import Path
+import re, sys
+p = Path(sys.argv[1])
+s = p.read_text()
+s = re.sub(r'(version=")[^"]+(")', lambda m: m.group(1) + sys.argv[2] + m.group(2), s, count=1)
+p.write_text(s)
+PYVER
 
 mv "$ROOT/pvr.iptvsimple" "$ROOT/pvr.xtreamcodes"
 
