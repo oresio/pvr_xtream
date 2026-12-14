@@ -2,11 +2,13 @@
 set -euo pipefail
 
 ROOT="$GITHUB_WORKSPACE/pvr.xtreamcodes"
-git clone https://github.com/kodi-pvr/pvr.iptvsimple.git "$ROOT"
-git -C "$ROOT" checkout 50f9fbcc7facbee49dcd6d5c0f487ca6e8ffb1a4
+git clone --branch Omega --single-branch https://github.com/kodi-pvr/pvr.iptvsimple.git "$ROOT"
 
-# Keep the upstream PVR implementation, including its Xtream API backend,
-# channel/group/EPG caches, connection manager and Kodi PVR lifecycle.
+# Port the upstream Xtream Codes implementation onto the Kodi 21/Omega
+# source tree. This is the original feature commit, not the later Piers/Q tree.
+git -C "$ROOT" fetch --no-tags origin 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7
+git -C "$ROOT" cherry-pick 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7
+
 mv "$ROOT/pvr.iptvsimple" "$ROOT/pvr.xtreamcodes"
 
 python3 - "$ROOT" <<'PY'
@@ -29,9 +31,8 @@ s = s.replace('name="IPTV Simple Client"', 'name="Xtream Codes PVR Client"')
 s = s.replace("https://github.com/kodi-pvr/pvr.iptvsimple", "https://github.com/oresio/pvr_xtream")
 addon.write_text(s)
 
-# Make the existing Xtream path the only selectable source. The upstream
-# loader still uses its in-memory M3U adapter internally to reuse its mature
-# parser; no M3U file or URL is exposed to the user.
+# Xtream login is the only user-facing source. Keep the existing in-memory
+# M3U adapter internally; no external M3U/XMLTV file is requested.
 settings = root / "pvr.xtreamcodes" / "resources" / "instance-settings.xml"
 tree = ET.parse(settings)
 doc = tree.getroot()
@@ -42,8 +43,6 @@ for element in list(doc.iter("setting")):
         if parent is not None:
             parent.remove(element)
     elif sid == "m3uPathType":
-        element.set("label", "30081")
-        element.set("help", "-1")
         constraints = element.find("constraints")
         if constraints is not None:
             options = constraints.find("options")
@@ -61,7 +60,6 @@ for element in list(doc.iter("setting")):
             element.remove(deps)
 tree.write(settings, encoding="utf-8", xml_declaration=True)
 
-# The upstream code stores caches and provider data under this add-on ID.
 for path in (root / "src").rglob("*"):
     if path.is_file() and path.suffix in {".h", ".cpp"}:
         text = path.read_text()
