@@ -4,15 +4,16 @@ set -euo pipefail
 ROOT="$GITHUB_WORKSPACE/pvr.xtreamcodes"
 git clone --branch Omega --single-branch https://github.com/kodi-pvr/pvr.iptvsimple.git "$ROOT"
 
-# Port the upstream Xtream Codes implementation onto Kodi 21/Omega.
-# Preserve Omega's add-on version and changelog while applying the Xtream code.
+# addon.xml.in is a CMake template, not well-formed XML until placeholders
+# such as library_@PLATFORM@ are substituted. Read the Omega version as text.
 OMEGA_VERSION="$(python3 - "$ROOT/pvr.iptvsimple/addon.xml.in" <<'PYVER'
-import sys
-import xml.etree.ElementTree as ET
-version = ET.parse(sys.argv[1]).getroot().attrib.get("version")
-if not version:
+from pathlib import Path
+import re, sys
+text = Path(sys.argv[1]).read_text()
+match = re.search(r'^\s*version="([^"]+)"', text, re.MULTILINE)
+if not match:
     raise SystemExit("Could not read the Kodi Omega add-on version")
-print(version)
+print(match.group(1))
 PYVER
 )"
 cp "$ROOT/pvr.iptvsimple/changelog.txt" "$RUNNER_TEMP/omega-changelog.txt"
@@ -20,9 +21,7 @@ git -C "$ROOT" config user.name "Kodi PVR Build"
 git -C "$ROOT" config user.email "build@users.noreply.github.com"
 git -C "$ROOT" fetch --no-tags origin 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7
 if ! git -C "$ROOT" cherry-pick 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7; then
-  # The upstream commit also bumps its add-on version/changelog. Resolve only
-  # those metadata conflicts in favor of the feature patch; restore Omega
-  # version and changelog immediately afterwards.
+  # Resolve only the upstream metadata conflicts, then restore Omega metadata.
   git -C "$ROOT" checkout --theirs -- pvr.iptvsimple/addon.xml.in pvr.iptvsimple/changelog.txt
   git -C "$ROOT" add pvr.iptvsimple/addon.xml.in pvr.iptvsimple/changelog.txt
   git -C "$ROOT" -c core.editor=true cherry-pick --continue
@@ -33,7 +32,9 @@ from pathlib import Path
 import re, sys
 p = Path(sys.argv[1])
 s = p.read_text()
-s = re.sub(r'(version=")[^"]+(")', lambda m: m.group(1) + sys.argv[2] + m.group(2), s, count=1)
+s, count = re.subn(r'(^\s*version=")[^"]+(")', lambda m: m.group(1) + sys.argv[2] + m.group(2), s, count=1, flags=re.MULTILINE)
+if count != 1:
+    raise SystemExit("Could not restore the Kodi Omega add-on version")
 p.write_text(s)
 PYVER
 
@@ -59,8 +60,7 @@ s = s.replace('name="IPTV Simple Client"', 'name="Xtream Codes PVR Client"')
 s = s.replace("https://github.com/kodi-pvr/pvr.iptvsimple", "https://github.com/oresio/pvr_xtream")
 addon.write_text(s)
 
-# Xtream login is the only user-facing source. Keep the existing in-memory
-# M3U adapter internally; no external M3U/XMLTV file is requested.
+# Xtream login is the only user-facing source. Keep the in-memory M3U adapter.
 settings = root / "pvr.xtreamcodes" / "resources" / "instance-settings.xml"
 tree = ET.parse(settings)
 doc = tree.getroot()
