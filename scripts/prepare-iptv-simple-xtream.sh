@@ -10,7 +10,7 @@ OMEGA_VERSION="$(python3 - "$ROOT/pvr.iptvsimple/addon.xml.in" <<'PYVER'
 from pathlib import Path
 import re, sys
 text = Path(sys.argv[1]).read_text()
-match = re.search(r'<addon\\b[^>]*\\bversion="([^"]+)"', text)
+match = re.search(r'<addon\b[^>]*\bversion="([^"]+)"', text)
 if not match:
     raise SystemExit("Could not read the Kodi Omega add-on version")
 print(match.group(1))
