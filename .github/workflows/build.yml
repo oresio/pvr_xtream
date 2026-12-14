@@ -2,7 +2,7 @@ name: Build Kodi PVR add-on
 
 on:
   push:
-    branches: [main]
+    branches: [main, port/iptvsimple-xtream-only]
   workflow_dispatch:
 
 permissions:
@@ -10,32 +10,25 @@ permissions:
 
 jobs:
   build-linux:
-    name: Linux x86_64 (Kodi master)
+    name: Linux x86_64 (Kodi 21 Omega)
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout uploaded source archive
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Extract project source
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/pvr.xtreamcodes"
-          unzip -q pvr_xtreamcodes-root-upload.zip -d "$GITHUB_WORKSPACE/pvr.xtreamcodes"
-          cp "$GITHUB_WORKSPACE/CMakeLists.txt" "$GITHUB_WORKSPACE/pvr.xtreamcodes/CMakeLists.txt"
-          mkdir -p "$GITHUB_WORKSPACE/pvr.xtreamcodes/src"
-          cp "$GITHUB_WORKSPACE/src/Addon.cpp" "$GITHUB_WORKSPACE/pvr.xtreamcodes/src/Addon.cpp"
-          test -f "$GITHUB_WORKSPACE/pvr.xtreamcodes/CMakeLists.txt"
-          test -f "$GITHUB_WORKSPACE/pvr.xtreamcodes/src/Addon.cpp"
+      - name: Prepare dedicated Xtream Codes PVR source
+        run: bash scripts/prepare-iptv-simple-xtream.sh
 
       - name: Install add-on dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build build-essential libcurl4-openssl-dev nlohmann-json3-dev
+          sudo apt-get install -y cmake ninja-build build-essential libcurl4-openssl-dev libpugixml-dev liblzma-dev zlib1g-dev nlohmann-json3-dev
 
       - name: Checkout Kodi build system
         uses: actions/checkout@v4
         with:
           repository: xbmc/xbmc
-          ref: master
+          ref: Omega
           path: xbmc
 
       - name: Register add-on in Kodi build system
@@ -70,6 +63,6 @@ jobs:
       - name: Upload installable ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: pvr.xtreamcodes-linux-x86_64-kodi-master
+          name: pvr.xtreamcodes-linux-x86_64-kodi-21-omega
           path: dist/*.zip
           if-no-files-found: error
