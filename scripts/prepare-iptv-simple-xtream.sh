@@ -11,7 +11,14 @@ cp "$ROOT/pvr.iptvsimple/changelog.txt" "$RUNNER_TEMP/omega-changelog.txt"
 git -C "$ROOT" config user.name "Kodi PVR Build"
 git -C "$ROOT" config user.email "build@users.noreply.github.com"
 git -C "$ROOT" fetch --no-tags origin 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7
-git -C "$ROOT" cherry-pick -X theirs 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7
+if ! git -C "$ROOT" cherry-pick 8d34d40c7cf5a01b7ee88df01c3bb6ac2c0ec0c7; then
+  # The upstream commit also bumps its add-on version/changelog. Resolve only
+  # those metadata conflicts in favor of the feature patch; restore Omega
+  # version and changelog immediately afterwards.
+  git -C "$ROOT" checkout --theirs -- pvr.iptvsimple/addon.xml.in pvr.iptvsimple/changelog.txt
+  git -C "$ROOT" add pvr.iptvsimple/addon.xml.in pvr.iptvsimple/changelog.txt
+  git -C "$ROOT" -c core.editor=true cherry-pick --continue
+fi
 cp "$RUNNER_TEMP/omega-changelog.txt" "$ROOT/pvr.iptvsimple/changelog.txt"
 python3 - "$ROOT/pvr.iptvsimple/addon.xml.in" "$OMEGA_VERSION" <<'PYVER'
 from pathlib import Path
