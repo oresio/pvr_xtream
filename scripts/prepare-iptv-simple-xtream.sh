@@ -7,13 +7,12 @@ git clone --branch Omega --single-branch https://github.com/kodi-pvr/pvr.iptvsim
 # Port the upstream Xtream Codes implementation onto Kodi 21/Omega.
 # Preserve Omega's add-on version and changelog while applying the Xtream code.
 OMEGA_VERSION="$(python3 - "$ROOT/pvr.iptvsimple/addon.xml.in" <<'PYVER'
-from pathlib import Path
-import re, sys
-text = Path(sys.argv[1]).read_text()
-match = re.search(r'<addon\b[^>]*\bversion="([^"]+)"', text)
-if not match:
+import sys
+import xml.etree.ElementTree as ET
+version = ET.parse(sys.argv[1]).getroot().attrib.get("version")
+if not version:
     raise SystemExit("Could not read the Kodi Omega add-on version")
-print(match.group(1))
+print(version)
 PYVER
 )"
 cp "$ROOT/pvr.iptvsimple/changelog.txt" "$RUNNER_TEMP/omega-changelog.txt"
