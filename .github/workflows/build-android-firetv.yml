@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-android-arm64:
-    name: Android ARM64 (Fire OS 8 / Kodi Piers)
+    name: Android ARM64 (Fire OS 8 / Kodi 21 Omega)
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -33,14 +33,14 @@ jobs:
       - name: Install Android toolchain
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/25.2.9519653" >> "$GITHUB_ENV"
 
-      - name: Checkout Kodi Piers build system
+      - name: Checkout Kodi 21 Omega build system
         uses: actions/checkout@v4
         with:
           repository: xbmc/xbmc
-          ref: Piers
+          ref: Omega
           path: xbmc
 
       - name: Build Kodi Android dependencies for ARM64
@@ -84,6 +84,6 @@ jobs:
       - name: Upload Fire TV installable ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: pvr.xtreamcodes-android-arm64-kodi-piers-firetv
+          name: pvr.xtreamcodes-android-arm64-kodi-21-omega-firetv
           path: dist/*.zip
           if-no-files-found: error
